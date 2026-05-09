@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Journal — Chris Messina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:            #0d0f14;
+  --bg-mid:        #111318;
+  --bg-panel:      #0f1119;
+  --fg:            #e8e6e1;
+  --fg-headline:   #f0ede8;
+  --fg-body:       #b8b5ae;
+  --fg-muted:      #7a7870;
+  --fg-dim:        #5a5a5a;
+  --fg-dimmer:     #3d3d3d;
+  --accent:        #6b7fd4;
+  --accent-mid:    #8a9bdf;
+  --accent-soft:   #aab5e8;
+  --accent-glow:   rgba(107,127,212,0.08);
+  --border:        rgba(255,255,255,0.08);
+  --border-mid:    rgba(255,255,255,0.15);
+  --border-accent: rgba(107,127,212,0.3);
+  --card-bg:       rgba(255,255,255,0.025);
+  --card-bg-hover: rgba(255,255,255,0.04);
+  --green:         #4db896;
+  --green-bg:      rgba(77,184,150,0.1);
+  --amber:         #d4973a;
+  --red:           #d47070;
+  --font-serif:    'DM Serif Display', Georgia, serif;
+  --font-sans:     'DM Sans', system-ui, sans-serif;
+  --panel-w:       380px;
+}
+
+html { font-size: 16px; scroll-behavior: smooth; }
+body { font-family: var(--font-sans); background: var(--bg); color: var(--fg); min-height: 100vh; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+/* ── NAV ── */
+.site-nav { display: flex; justify-content: space-between; align-items: center; padding: 1.1rem 2rem; border-bottom: 0.5px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 200; }
+.nav-logo { font-family: var(--font-serif); font-size: 0.95rem; color: var(--fg); }
+.nav-right { display: flex; align-items: center; gap: 0.75rem; }
+.nav-date { font-size: 0.68rem; color: var(--fg-dim); letter-spacing: 0.08em; text-transform: uppercase; }
+.nav-btn { font-family: var(--font-sans); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.38rem 0.9rem; border-radius: 3px; border: 0.5px solid var(--border-mid); background: transparent; color: var(--fg-muted); cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; white-space: nowrap; }
+.nav-btn:hover { color: var(--fg); border-color: var(--border-accent); background: var(--accent-glow); }
+.nav-btn.primary { border-color: var(--accent); color: var(--accent-soft); background: var(--accent-glow); }
+.nav-btn.primary:hover { background: rgba(107,127,212,0.16); color: var(--fg); }
+.nav-btn.active { border-color: var(--accent); color: var(--accent-soft); background: rgba(107,127,212,0.12); }
+
+/* ── BODY LAYOUT ── */
+.app-body { display: flex; min-height: calc(100vh - 53px); transition: all 0.3s ease; }
+
+/* ── JOURNAL COLUMN ── */
+.journal-col { flex: 1; min-width: 0; padding: 2.5rem 2.5rem 6rem; max-width: 780px; transition: max-width 0.3s ease; }
+.panel-open .journal-col { max-width: 100%; }
+
+/* ── DAY HEADER ── */
+.day-header { margin-bottom: 2rem; }
+.day-eyebrow { font-size: 0.65rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.4rem; }
+.day-title { font-family: var(--font-serif); font-size: clamp(1.5rem, 3vw, 1.9rem); color: var(--fg-headline); font-weight: 400; line-height: 1.2; }
+
+/* ── DAY STARTER CARD ── */
+.day-starter {
+  border: 0.5px solid var(--border-accent);
+  border-radius: 6px;
+  background: rgba(107,127,212,0.04);
+  margin-bottom: 1.75rem;
+  overflow: hidden;
+}
+.day-starter.collapsed .ds-body { display: none; }
+.ds-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 0.5px solid var(--border-accent);
+  cursor: pointer;
+  user-select: none;
+}
+.ds-head-left { display: flex; align-items: center; gap: 0.6rem; }
+.ds-eyebrow { font-size: 0.6rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.ds-title { font-size: 0.8rem; font-weight: 500; color: var(--fg); }
+.ds-toggle { font-size: 0.6rem; color: var(--fg-dim); letter-spacing: 0.08em; text-transform: uppercase; }
+.ds-body { padding: 1rem; }
+.ds-subtitle { font-size: 0.78rem; color: var(--fg-muted); font-weight: 300; margin-bottom: 1rem; line-height: 1.5; }
+.ds-intentions { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1rem; }
+.ds-intention { display: flex; align-items: center; gap: 0.6rem; }
+.ds-num { font-size: 0.6rem; font-weight: 500; letter-spacing: 0.1em; color: var(--fg-dimmer); min-width: 1.2rem; text-transform: uppercase; }
+.ds-text-input {
+  flex: 1;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  color: var(--fg);
+  background: var(--bg);
+  border: 0.5px solid var(--border);
+  border-radius: 3px;
+  padding: 0.4rem 0.7rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.ds-text-input:focus { border-color: var(--border-accent); }
+.ds-text-input::placeholder { color: var(--fg-dimmer); }
+.ds-time-input {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  color: var(--fg-muted);
+  background: var(--bg);
+  border: 0.5px solid var(--border);
+  border-radius: 3px;
+  padding: 0.4rem 0.5rem;
+  outline: none;
+  width: 5.5rem;
+  text-align: center;
+  transition: border-color 0.15s;
+}
+.ds-time-input:focus { border-color: var(--border-accent); color: var(--fg); }
+.ds-time-input::placeholder { color: var(--fg-dimmer); }
+.ds-footer { display: flex; justify-content: flex-end; gap: 0.6rem; padding-top: 0.25rem; }
+
+/* Day Starter — completed view */
+.ds-intentions-display { display: flex; flex-direction: column; gap: 0.4rem; }
+.ds-intention-item { display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.82rem; color: var(--fg-body); font-weight: 300; }
+.ds-intention-item .num { font-size: 0.6rem; color: var(--accent); font-weight: 500; letter-spacing: 0.1em; }
+.ds-intention-item .est { font-size: 0.68rem; color: var(--fg-dim); margin-left: 0.3rem; }
+.ds-intention-item.done .text { text-decoration: line-through; color: var(--fg-dim); }
+
+/* ── ENTRIES ── */
+.entries { display: flex; flex-direction: column; }
+.entry { border: 0.5px solid var(--border); border-radius: 6px; background: var(--card-bg); margin-bottom: 10px; transition: border-color 0.2s, background 0.2s; animation: entryIn 0.2s ease; }
+@keyframes entryIn { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+.entry.editing { border-color: var(--border-accent); background: rgba(107,127,212,0.04); }
+
+.entry-header { display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem 0.9rem 0.55rem; border-bottom: 0.5px solid var(--border); flex-wrap: wrap; }
+.entry-num { font-size: 0.58rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-dimmer); min-width: 1.4rem; }
+.entry-ts { font-size: 0.7rem; font-weight: 500; letter-spacing: 0.06em; color: var(--accent-mid); font-variant-numeric: tabular-nums; cursor: pointer; border: 0.5px solid transparent; border-radius: 3px; padding: 2px 4px; transition: border-color 0.15s; }
+.entry-ts:hover { border-color: var(--border); }
+.entry-ts-input { font-family: var(--font-sans); font-size: 0.7rem; font-weight: 500; color: var(--accent-mid); background: transparent; border: 0.5px solid var(--border-accent); border-radius: 3px; padding: 2px 4px; width: 5.5rem; outline: none; display: none; }
+
+.entry-pills { display: flex; gap: 0.6rem; margin-left: auto; align-items: center; }
+.pill-group { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.pill-label { font-size: 0.52rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-dimmer); padding-left: 2px; }
+.pill-select { font-family: var(--font-sans); font-size: 0.6rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px 2px 6px; border-radius: 3px; border: 0.5px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer; outline: none; appearance: none; -webkit-appearance: none; transition: border-color 0.15s, color 0.15s; }
+.pill-select:focus { border-color: var(--border-accent); color: var(--fg); }
+.pill-select option { background: #1a1d25; color: var(--fg); }
+
+.pill-energy[data-val="10%"],.pill-energy[data-val="20%"],.pill-energy[data-val="30%"] { color: var(--red); border-color: rgba(180,50,50,0.3); }
+.pill-energy[data-val="40%"],.pill-energy[data-val="50%"] { color: var(--amber); border-color: rgba(186,117,23,0.3); }
+.pill-energy[data-val="60%"],.pill-energy[data-val="70%"] { color: var(--fg-body); }
+.pill-energy[data-val="80%"],.pill-energy[data-val="90%"],.pill-energy[data-val="100%"] { color: var(--green); border-color: rgba(29,158,117,0.3); }
+.pill-mood[data-val="flat"] { color: var(--fg-dim); }
+.pill-mood[data-val="low"] { color: var(--red); border-color: rgba(180,50,50,0.3); }
+.pill-mood[data-val="neutral"] { color: var(--fg-muted); }
+.pill-mood[data-val="good"] { color: var(--accent-mid); border-color: rgba(107,127,212,0.3); }
+.pill-mood[data-val="great"] { color: var(--green); border-color: rgba(29,158,117,0.3); }
+.pill-focus[data-val="distracted"] { color: var(--red); border-color: rgba(180,50,50,0.3); }
+.pill-focus[data-val="scattered"] { color: var(--amber); border-color: rgba(186,117,23,0.3); }
+.pill-focus[data-val="present"] { color: var(--accent-mid); border-color: rgba(107,127,212,0.3); }
+.pill-focus[data-val="locked in"] { color: var(--green); border-color: rgba(29,158,117,0.3); }
+
+.entry-actions { display: flex; gap: 0.2rem; margin-left: 0.4rem; }
+.entry-action { font-size: 0.58rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; background: transparent; border: none; color: var(--fg-dimmer); cursor: pointer; padding: 2px 5px; border-radius: 3px; transition: color 0.15s, background 0.15s; }
+.entry-action:hover { color: var(--fg-muted); background: var(--card-bg-hover); }
+.entry-action.delete:hover { color: var(--red); }
+.entry-action.confirm:hover { color: var(--green); }
+
+.entry-body { padding: 0.65rem 0.9rem 0.8rem; }
+.entry-text { font-size: 0.85rem; line-height: 1.75; color: var(--fg-body); font-weight: 300; white-space: pre-wrap; cursor: pointer; min-height: 1.4rem; }
+.entry-text.empty { color: var(--fg-dimmer); font-style: italic; }
+.entry-textarea { width: 100%; font-family: var(--font-sans); font-size: 0.85rem; line-height: 1.75; color: var(--fg-body); font-weight: 300; background: transparent; border: none; outline: none; resize: none; min-height: 55px; display: none; }
+
+/* ── ADD ENTRY ── */
+.add-entry-wrap { margin-top: 1.25rem; }
+.add-entry-btn { font-family: var(--font-sans); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.6rem 1.4rem; border-radius: 4px; border: 0.5px solid var(--border-accent); background: var(--accent-glow); color: var(--accent-soft); cursor: pointer; transition: background 0.15s, color 0.15s; display: flex; align-items: center; gap: 0.5rem; }
+.add-entry-btn:hover { background: rgba(107,127,212,0.14); color: var(--fg); }
+.add-entry-btn .plus { font-size: 1rem; line-height: 1; color: var(--accent); }
+
+/* ── ADVICE PANEL ── */
+.advice-panel {
+  width: var(--panel-w);
+  min-width: var(--panel-w);
+  border-left: 0.5px solid var(--border);
+  background: var(--bg-panel);
+  display: none;
+  flex-direction: column;
+  position: sticky;
+  top: 53px;
+  height: calc(100vh - 53px);
+  overflow-y: auto;
+  animation: panelIn 0.25s ease;
+}
+.advice-panel.open { display: flex; }
+@keyframes panelIn { from { opacity:0; transform:translateX(12px); } to { opacity:1; transform:translateX(0); } }
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem 0.75rem;
+  border-bottom: 0.5px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg-panel);
+  z-index: 10;
+}
+.panel-title { font-size: 0.65rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-mid); }
+.panel-actions { display: flex; gap: 0.5rem; align-items: center; }
+.panel-btn { font-family: var(--font-sans); font-size: 0.6rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.28rem 0.7rem; border-radius: 3px; border: 0.5px solid var(--border); background: transparent; color: var(--fg-dim); cursor: pointer; transition: all 0.15s; }
+.panel-btn:hover { color: var(--fg); border-color: var(--border-mid); }
+.panel-btn.run { border-color: var(--border-accent); color: var(--accent-soft); }
+.panel-btn.run:hover { background: var(--accent-glow); color: var(--fg); }
+.panel-close { background: none; border: none; color: var(--fg-dimmer); cursor: pointer; font-size: 0.9rem; padding: 2px 4px; border-radius: 3px; transition: color 0.15s; }
+.panel-close:hover { color: var(--fg); }
+
+.panel-body { padding: 1.25rem; flex: 1; }
+
+/* Panel loading */
+.panel-loading { display: flex; align-items: center; gap: 0.6rem; color: var(--fg-muted); font-size: 0.78rem; font-weight: 300; padding: 1.5rem 0; }
+.panel-loading.hidden { display: none; }
+.panel-spinner { width: 12px; height: 12px; border: 1.5px solid var(--border-mid); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Checklist */
+.checklist-section { margin-bottom: 1.25rem; }
+.checklist-heading { font-size: 0.6rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-dimmer); margin-bottom: 0.6rem; }
+.checklist { display: flex; flex-direction: column; gap: 0.35rem; }
+.check-item { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.45rem 0.6rem; border-radius: 4px; border: 0.5px solid var(--border); background: var(--card-bg); cursor: pointer; transition: background 0.15s, border-color 0.15s; user-select: none; }
+.check-item:hover { background: var(--card-bg-hover); border-color: var(--border-mid); }
+.check-item.done { opacity: 0.5; }
+.check-box { width: 13px; height: 13px; border: 0.5px solid var(--fg-dimmer); border-radius: 2px; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.check-item.done .check-box { background: var(--green); border-color: var(--green); }
+.check-tick { font-size: 8px; color: var(--bg); display: none; }
+.check-item.done .check-tick { display: block; }
+.check-label { font-size: 0.78rem; color: var(--fg-body); font-weight: 300; line-height: 1.4; }
+.check-item.done .check-label { text-decoration: line-through; color: var(--fg-dim); }
+
+.panel-divider { border: none; border-top: 0.5px solid var(--border); margin: 1.1rem 0; }
+
+/* Advice narrative */
+.advice-narrative { font-size: 0.82rem; line-height: 1.8; color: var(--fg-body); font-weight: 300; }
+.advice-narrative h3 { font-family: var(--font-serif); font-size: 0.95rem; font-weight: 400; color: var(--fg-headline); margin: 1rem 0 0.35rem; }
+.advice-narrative h3:first-child { margin-top: 0; }
+.advice-narrative p { margin-bottom: 0.6rem; }
+.advice-narrative ul { padding-left: 1.1rem; margin-bottom: 0.6rem; }
+.advice-narrative li { margin-bottom: 0.25rem; }
+.advice-narrative strong { color: var(--fg); font-weight: 500; }
+.advice-narrative em { color: var(--accent-soft); font-style: italic; }
+
+.panel-empty { font-size: 0.8rem; color: var(--fg-dim); font-weight: 300; font-style: italic; line-height: 1.7; padding: 0.5rem 0; }
+
+/* ── SAVE INDICATOR ── */
+.save-indicator { position: fixed; bottom: 1.5rem; right: 1.5rem; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-dimmer); opacity: 0; transition: opacity 0.4s; pointer-events: none; z-index: 300; }
+.save-indicator.show { opacity: 1; }
+
+.empty-state { padding: 2.5rem 0; color: var(--fg-dim); font-size: 0.82rem; font-weight: 300; font-style: italic; line-height: 1.8; }
+
+/* ── MODALS ── */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 400; display: none; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--bg-mid); border: 0.5px solid var(--border-mid); border-radius: 6px; width: min(600px, 90vw); max-height: 80vh; display: flex; flex-direction: column; animation: modalIn 0.15s ease; }
+@keyframes modalIn { from { opacity:0; transform:scale(0.97); } to { opacity:1; transform:scale(1); } }
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 0.5px solid var(--border); }
+.modal-title { font-size: 0.7rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-muted); }
+.modal-close { background: none; border: none; color: var(--fg-dim); cursor: pointer; font-size: 1rem; line-height: 1; padding: 2px 6px; border-radius: 3px; transition: color 0.15s; }
+.modal-close:hover { color: var(--fg); }
+.modal-body { padding: 1.25rem; overflow-y: auto; flex: 1; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 0.75rem; padding: 1rem 1.25rem; border-top: 0.5px solid var(--border); }
+.export-pre { font-family: 'Courier New', monospace; font-size: 0.76rem; line-height: 1.7; color: var(--fg-body); white-space: pre-wrap; word-break: break-word; background: rgba(0,0,0,0.3); border: 0.5px solid var(--border); border-radius: 4px; padding: 1rem; max-height: 50vh; overflow-y: auto; }
+
+/* Settings */
+.settings-modal { max-width: 400px; }
+.settings-label { display: block; font-size: 0.65rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-muted); margin-bottom: 0.5rem; }
+.settings-hint { font-size: 0.76rem; line-height: 1.6; color: var(--fg-dim); font-weight: 300; margin-bottom: 0.75rem; }
+.settings-hint strong { color: var(--fg-muted); font-weight: 500; }
+.settings-input-row { display: flex; gap: 0.5rem; align-items: center; }
+.settings-input { flex: 1; font-family: var(--font-sans); font-size: 0.82rem; color: var(--fg); background: var(--bg); border: 0.5px solid var(--border-mid); border-radius: 3px; padding: 0.42rem 0.7rem; outline: none; transition: border-color 0.15s; }
+.settings-input:focus { border-color: var(--border-accent); }
+.settings-input::placeholder { color: var(--fg-dimmer); }
+.key-status { font-size: 0.7rem; font-weight: 500; letter-spacing: 0.06em; min-height: 1.2rem; margin-top: 0.4rem; }
+.key-status.ok { color: var(--green); }
+.key-status.err { color: var(--red); }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--fg-dimmer); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<nav class="site-nav">
+  <span class="nav-logo">Journal</span>
+  <div class="nav-right">
+    <span class="nav-date" id="navDate"></span>
+    <button class="nav-btn" id="dayStarterBtn">&#9788; Day Starter</button>
+    <button class="nav-btn primary" id="adviseBtn">&#10022; Advise Me</button>
+    <button class="nav-btn" id="exportBtn">Export</button>
+    <button class="nav-btn" id="settingsBtn" title="Settings">&#9881;</button>
+  </div>
+</nav>
+
+<div class="app-body" id="appBody">
+
+  <!-- JOURNAL COLUMN -->
+  <div class="journal-col" id="journalCol">
+    <div class="day-header">
+      <div class="day-eyebrow">Daily Log</div>
+      <div class="day-title" id="dayTitle"></div>
+    </div>
+
+    <!-- Day Starter -->
+    <div class="day-starter collapsed" id="dayStarter">
+      <div class="ds-head" id="dsHead">
+        <div class="ds-head-left">
+          <span class="ds-eyebrow">Morning</span>
+          <span class="ds-title" id="dsHeadTitle">Day Starter</span>
+        </div>
+        <span class="ds-toggle" id="dsToggleLabel">Expand</span>
+      </div>
+      <div class="ds-body" id="dsBody"></div>
+    </div>
+
+    <div class="entries" id="entriesList"></div>
+    <div class="add-entry-wrap">
+      <button class="add-entry-btn" id="addEntryBtn">
+        <span class="plus">+</span> New Entry
+      </button>
+    </div>
+  </div>
+
+  <!-- ADVICE PANEL -->
+  <div class="advice-panel" id="advicePanel">
+    <div class="panel-head">
+      <span class="panel-title">&#10022; Advisor</span>
+      <div class="panel-actions">
+        <button class="panel-btn run" id="replanBtn">&#8635; Replan</button>
+        <button class="panel-close" id="panelClose">&#x2715;</button>
+      </div>
+    </div>
+    <div class="panel-body" id="panelBody">
+      <div class="panel-loading hidden" id="panelLoading">
+        <div class="panel-spinner"></div>
+        <span>Reading your day&hellip;</span>
+      </div>
+      <div id="panelContent">
+        <p class="panel-empty">Press <strong>&#10022; Advise Me</strong> to get your plan.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="save-indicator" id="saveIndicator">Saved</div>
+
+<!-- Export Modal -->
+<div class="modal-overlay" id="exportOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Export &mdash; Text Format</span>
+      <button class="modal-close" id="exportClose">&#x2715;</button>
+    </div>
+    <div class="modal-body"><pre class="export-pre" id="exportPre"></pre></div>
+    <div class="modal-foot">
+      <button class="nav-btn" id="modalCopy">Copy to Clipboard</button>
+      <button class="nav-btn primary" id="modalDownload">Download .txt</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsOverlay">
+  <div class="modal settings-modal">
+    <div class="modal-head">
+      <span class="modal-title">&#9881; Settings</span>
+      <button class="modal-close" id="settingsClose">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <label class="settings-label" for="apiKeyInput">Anthropic API Key</label>
+      <p class="settings-hint">Required for <strong>Advise Me</strong>. Stored only in your browser&rsquo;s localStorage &mdash; never sent anywhere except api.anthropic.com.</p>
+      <div class="settings-input-row">
+        <input type="password" id="apiKeyInput" class="settings-input" placeholder="sk-ant-..." autocomplete="off" spellcheck="false" />
+        <button class="nav-btn" id="toggleKeyVisibility">Show</button>
+      </div>
+      <div id="keyStatus" class="key-status"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="nav-btn" id="clearKeyBtn">Clear Key</button>
+      <button class="nav-btn primary" id="saveKeyBtn">Save Key</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* ── CONSTANTS ── */
+var STORAGE_KEY   = 'journal_v1';
+var API_KEY_STOR  = 'journal_api_key';
+var CHECKLIST_KEY = 'journal_checklist';
+var STARTER_KEY   = 'journal_starter';
+
+/* ── UTILS ── */
+function pad(n) { return String(n).padStart(2,'0'); }
+function todayKey() {
+  var d = new Date();
+  return '' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate());
+}
+function nowStamp() {
+  var d = new Date();
+  return d.getFullYear() + '-' + pad(d.getHours()) + pad(d.getMinutes());
+}
+function formatDisplayDate(key) {
+  var d = new Date(+key.slice(0,4), +key.slice(4,6)-1, +key.slice(6,8));
+  return d.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+function loadData() {
+  try { var r = localStorage.getItem(STORAGE_KEY); return r ? JSON.parse(r) : {}; } catch(e) { return {}; }
+}
+function saveData(data) { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); flashSaved(); }
+function getDay(data, key) { if (!data[key]) data[key] = { entries:[] }; return data[key]; }
+function getApiKey() { return localStorage.getItem(API_KEY_STOR) || ''; }
+
+var saveTimer;
+function flashSaved() {
+  var el = document.getElementById('saveIndicator');
+  el.classList.add('show');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function(){ el.classList.remove('show'); }, 1500);
+}
+
+/* ── DAY STARTER ── */
+function loadStarter() {
+  try { var r = localStorage.getItem(STARTER_KEY + '_' + todayKey()); return r ? JSON.parse(r) : null; } catch(e) { return null; }
+}
+function saveStarter(data) { localStorage.setItem(STARTER_KEY + '_' + todayKey(), JSON.stringify(data)); }
+
+function renderDayStarter() {
+  var starter = loadStarter();
+  var el      = document.getElementById('dayStarter');
+  var body    = document.getElementById('dsBody');
+  var headTitle = document.getElementById('dsHeadTitle');
+  var toggleLabel = document.getElementById('dsToggleLabel');
+
+  if (starter && starter.saved) {
+    // Show completed/pinned view
+    headTitle.textContent = 'Top 3 Intentions';
+    toggleLabel.textContent = el.classList.contains('collapsed') ? 'Expand' : 'Collapse';
+    body.innerHTML = renderStarterSaved(starter);
+  } else {
+    // Show input form
+    headTitle.textContent = 'Day Starter';
+    toggleLabel.textContent = el.classList.contains('collapsed') ? 'Expand' : 'Collapse';
+    body.innerHTML = renderStarterForm(starter);
+    wireStarterForm();
+  }
+}
+
+function renderStarterForm(existing) {
+  var items = existing && existing.items ? existing.items : [{text:'',est:''},{text:'',est:''},{text:'',est:''}];
+  var rows = items.map(function(item, i) {
+    return '<div class="ds-intention">' +
+      '<span class="ds-num">0' + (i+1) + '</span>' +
+      '<input class="ds-text-input ds-item-text" placeholder="What do you want to accomplish?" value="' + escHtml(item.text||'') + '" data-idx="' + i + '" />' +
+      '<input class="ds-time-input ds-item-est" placeholder="~time" value="' + escHtml(item.est||'') + '" data-idx="' + i + '" />' +
+    '</div>';
+  }).join('');
+  return '<p class="ds-subtitle">Name your top 3 intentions for today, with a rough time estimate each.</p>' +
+    '<div class="ds-intentions">' + rows + '</div>' +
+    '<div class="ds-footer">' +
+      '<button class="nav-btn" id="dsSkipBtn">Skip</button>' +
+      '<button class="nav-btn primary" id="dsSaveBtn">Set Intentions &rarr;</button>' +
+    '</div>';
+}
+
+function renderStarterSaved(starter) {
+  var items = starter.items || [];
+  var rows = items.filter(function(i){ return i.text; }).map(function(item, idx) {
+    var done = item.done ? ' done' : '';
+    return '<div class="ds-intention-item' + done + '" data-idx="' + idx + '" style="cursor:pointer" title="Click to mark done">' +
+      '<span class="num">0' + (idx+1) + '</span>' +
+      '<span class="text">' + escHtml(item.text) + '</span>' +
+      (item.est ? '<span class="est">~' + escHtml(item.est) + '</span>' : '') +
+    '</div>';
+  }).join('');
+  return '<div class="ds-intentions-display" id="dsIntentionsDisplay">' + rows + '</div>' +
+    '<div class="ds-footer" style="margin-top:0.75rem">' +
+      '<button class="nav-btn" id="dsResetBtn">Reset</button>' +
+    '</div>';
+}
+
+function wireStarterForm() {
+  // auto-save on change
+  document.querySelectorAll('.ds-item-text, .ds-item-est').forEach(function(input) {
+    input.addEventListener('input', autoSaveStarter);
+  });
+  var saveBtn = document.getElementById('dsSaveBtn');
+  if (saveBtn) saveBtn.addEventListener('click', function() {
+    var starter = collectStarterForm();
+    starter.saved = true;
+    saveStarter(starter);
+    renderDayStarter();
+    // Auto-open panel to show them it's ready
+  });
+  var skipBtn = document.getElementById('dsSkipBtn');
+  if (skipBtn) skipBtn.addEventListener('click', function() {
+    saveStarter({ saved: true, items: [] });
+    document.getElementById('dayStarter').classList.add('collapsed');
+    renderDayStarter();
+  });
+}
+
+function wireStarterSaved() {
+  var display = document.getElementById('dsIntentionsDisplay');
+  if (display) {
+    display.querySelectorAll('.ds-intention-item').forEach(function(item) {
+      item.addEventListener('click', function() {
+        var starter = loadStarter();
+        var idx = parseInt(item.dataset.idx);
+        starter.items[idx].done = !starter.items[idx].done;
+        saveStarter(starter);
+        renderDayStarter();
+        wireStarterSaved();
+      });
+    });
+  }
+  var resetBtn = document.getElementById('dsResetBtn');
+  if (resetBtn) resetBtn.addEventListener('click', function() {
+    if (confirm('Reset today\'s intentions?')) {
+      saveStarter({ saved: false, items: [{text:'',est:''},{text:'',est:''},{text:'',est:''}] });
+      renderDayStarter();
+      wireStarterForm();
+    }
+  });
+}
+
+function autoSaveStarter() {
+  var data = collectStarterForm();
+  data.saved = false;
+  saveStarter(data);
+}
+
+function collectStarterForm() {
+  var texts = document.querySelectorAll('.ds-item-text');
+  var ests  = document.querySelectorAll('.ds-item-est');
+  var items = [];
+  for (var i = 0; i < 3; i++) {
+    items.push({ text: texts[i] ? texts[i].value.trim() : '', est: ests[i] ? ests[i].value.trim() : '' });
+  }
+  return { items: items };
+}
+
+function getStarterContext() {
+  var starter = loadStarter();
+  if (!starter || !starter.items) return '';
+  var lines = starter.items.filter(function(i){ return i.text; }).map(function(item, idx) {
+    var status = item.done ? '[DONE]' : '[pending]';
+    return (idx+1) + '. ' + item.text + (item.est ? ' (~' + item.est + ')' : '') + ' ' + status;
+  });
+  return lines.length ? 'Morning intentions:\n' + lines.join('\n') + '\n\n' : '';
+}
+
+// Day Starter toggle
+document.getElementById('dsHead').addEventListener('click', function() {
+  var el = document.getElementById('dayStarter');
+  var label = document.getElementById('dsToggleLabel');
+  el.classList.toggle('collapsed');
+  label.textContent = el.classList.contains('collapsed') ? 'Expand' : 'Collapse';
+});
+
+// Day Starter nav button
+document.getElementById('dayStarterBtn').addEventListener('click', function() {
+  var el = document.getElementById('dayStarter');
+  el.classList.remove('collapsed');
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+
+/* ── RENDER JOURNAL ── */
+function renderAll() {
+  var data = loadData();
+  var key  = todayKey();
+  var day  = getDay(data, key);
+  var list = document.getElementById('entriesList');
+  document.getElementById('navDate').textContent  = key;
+  document.getElementById('dayTitle').textContent = formatDisplayDate(key);
+  list.innerHTML = '';
+  if (!day.entries.length) {
+    list.innerHTML = '<div class="empty-state">No entries yet. Press <em>+ New Entry</em> to begin.</div>';
+  } else {
+    day.entries.forEach(function(entry, idx) { list.appendChild(buildCard(entry, idx)); });
+  }
+  renderDayStarter();
+  // wire saved intentions after render
+  var starter = loadStarter();
+  if (starter && starter.saved) wireStarterSaved();
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function buildSelect(field, opts, current, cls) {
+  var options = opts.map(function(o) {
+    var sel = (current===o||(!current&&o==='—'))?'selected':'';
+    return '<option value="'+o+'" '+sel+'>'+o+'</option>';
+  }).join('');
+  return '<select class="pill-select '+cls+'" data-field="'+field+'" data-val="'+(current||'—')+'">'+options+'</select>';
+}
+
+function buildCard(entry, idx) {
+  var card = document.createElement('div');
+  card.className  = 'entry';
+  card.dataset.id = entry.id;
+  card.innerHTML =
+    '<div class="entry-header">' +
+      '<span class="entry-num">'+pad(idx+1)+'</span>' +
+      '<span class="entry-ts" title="Click to edit">'+entry.ts+'</span>' +
+      '<input class="entry-ts-input" value="'+entry.ts+'" maxlength="10" />' +
+      '<div class="entry-pills">' +
+        '<div class="pill-group"><span class="pill-label">Energy</span>'+buildSelect('energy',['—','10%','20%','30%','40%','50%','60%','70%','80%','90%','100%'],entry.energy,'pill-energy')+'</div>'+
+        '<div class="pill-group"><span class="pill-label">Mood</span>'+buildSelect('mood',['—','flat','low','neutral','good','great'],entry.mood,'pill-mood')+'</div>'+
+        '<div class="pill-group"><span class="pill-label">Focus</span>'+buildSelect('focus',['—','distracted','scattered','present','locked in'],entry.focus,'pill-focus')+'</div>'+
+      '</div>'+
+      '<div class="entry-actions">'+
+        '<button class="entry-action edit-btn">Edit</button>'+
+        '<button class="entry-action delete delete-btn">Del</button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="entry-body">'+
+      '<div class="entry-text'+(entry.text?'':' empty')+'">'+(entry.text||'Click to write\u2026')+'</div>'+
+      '<textarea class="entry-textarea" placeholder="What happened? How did it feel?">'+(entry.text||'')+'</textarea>'+
+    '</div>';
+
+  card.querySelectorAll('.pill-select').forEach(function(sel) {
+    sel.dataset.val = sel.value;
+    sel.addEventListener('change', function() {
+      sel.dataset.val = sel.value;
+      persistField(entry.id, sel.dataset.field, sel.value==='—'?'':sel.value);
+    });
+  });
+
+  var tsSpan   = card.querySelector('.entry-ts');
+  var tsInput  = card.querySelector('.entry-ts-input');
+  var textDiv  = card.querySelector('.entry-text');
+  var textarea = card.querySelector('.entry-textarea');
+  var editBtn  = card.querySelector('.edit-btn');
+
+  function startEdit() {
+    card.classList.add('editing');
+    textDiv.style.display='none'; textarea.style.display='block'; textarea.focus();
+    editBtn.textContent='Done'; editBtn.classList.add('confirm');
+  }
+  function endEdit() {
+    var val=textarea.value.trim();
+    card.classList.remove('editing');
+    textarea.style.display='none'; textDiv.style.display='';
+    textDiv.textContent=val||'Click to write\u2026';
+    textDiv.classList.toggle('empty',!val);
+    editBtn.textContent='Edit'; editBtn.classList.remove('confirm');
+    persistField(entry.id,'text',val);
+  }
+  textDiv.addEventListener('click', startEdit);
+  editBtn.addEventListener('click', function(){ card.classList.contains('editing')?endEdit():startEdit(); });
+  textarea.addEventListener('blur', endEdit);
+  textarea.addEventListener('keydown', function(e){ if(e.key==='Escape') endEdit(); });
+
+  tsSpan.addEventListener('click', function(){ tsSpan.style.display='none'; tsInput.style.display='inline-block'; tsInput.focus(); tsInput.select(); });
+  tsInput.addEventListener('blur', function(){
+    var v=tsInput.value.trim()||entry.ts;
+    tsSpan.textContent=v; tsSpan.style.display=''; tsInput.style.display='none';
+    persistField(entry.id,'ts',v);
+  });
+  tsInput.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key==='Escape') tsInput.blur(); });
+  card.querySelector('.delete-btn').addEventListener('click', function(){ if(confirm('Delete this entry?')) deleteEntry(entry.id); });
+  if (!entry.text) setTimeout(startEdit, 50);
+  return card;
+}
+
+function persistField(id, field, value) {
+  var data=loadData(), key=todayKey(), day=getDay(data,key);
+  var entry=day.entries.find(function(e){ return e.id===id; });
+  if (entry) { entry[field]=value; saveData(data); }
+}
+function deleteEntry(id) {
+  var data=loadData(), key=todayKey(), day=getDay(data,key);
+  day.entries=day.entries.filter(function(e){ return e.id!==id; });
+  saveData(data); renderAll();
+}
+
+document.getElementById('addEntryBtn').addEventListener('click', function() {
+  var data=loadData(), key=todayKey(), day=getDay(data,key);
+  var entry={id:Date.now().toString(),ts:nowStamp(),text:'',energy:'',mood:'',focus:''};
+  day.entries.push(entry); saveData(data);
+  var list=document.getElementById('entriesList');
+  var empty=list.querySelector('.empty-state'); if(empty) empty.remove();
+  var card=buildCard(entry,day.entries.length-1);
+  list.appendChild(card);
+  card.scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+
+/* ── EXPORT ── */
+function buildExportText() {
+  var data=loadData(), key=todayKey(), day=getDay(data,key);
+  var lines=[formatDisplayDate(key)+'\n'];
+  day.entries.forEach(function(e,i){
+    var meta=[e.energy?'Energy: '+e.energy:null,e.mood?'Mood: '+e.mood:null,e.focus?'Focus: '+e.focus:null].filter(Boolean).join(' | ');
+    lines.push(pad(i+1)+'. ['+e.ts+']'+(meta?'  ['+meta+']':''));
+    if(e.text) lines.push('    '+e.text.replace(/\n/g,'\n    '));
+    lines.push('');
+  });
+  return lines.join('\n');
+}
+
+document.getElementById('exportBtn').addEventListener('click', function() {
+  document.getElementById('exportPre').textContent=buildExportText();
+  document.getElementById('exportOverlay').classList.add('open');
+});
+document.getElementById('exportClose').addEventListener('click', function(){ document.getElementById('exportOverlay').classList.remove('open'); });
+document.getElementById('exportOverlay').addEventListener('click', function(e){ if(e.target===e.currentTarget) document.getElementById('exportOverlay').classList.remove('open'); });
+document.getElementById('modalCopy').addEventListener('click', function(){
+  var btn=document.getElementById('modalCopy');
+  navigator.clipboard.writeText(buildExportText()).then(function(){ btn.textContent='Copied!'; setTimeout(function(){ btn.textContent='Copy to Clipboard'; },1800); });
+});
+document.getElementById('modalDownload').addEventListener('click', function(){
+  var blob=new Blob([buildExportText()],{type:'text/plain'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=todayKey()+'.txt'; a.click(); URL.revokeObjectURL(a.href);
+});
+
+/* ── SETTINGS ── */
+document.getElementById('settingsBtn').addEventListener('click', function(){
+  var key=getApiKey();
+  document.getElementById('apiKeyInput').value=key;
+  document.getElementById('keyStatus').textContent=key?'\u2713 Key saved':'';
+  document.getElementById('keyStatus').className=key?'key-status ok':'key-status';
+  document.getElementById('settingsOverlay').classList.add('open');
+});
+document.getElementById('settingsClose').addEventListener('click', function(){ document.getElementById('settingsOverlay').classList.remove('open'); });
+document.getElementById('settingsOverlay').addEventListener('click', function(e){ if(e.target===e.currentTarget) document.getElementById('settingsOverlay').classList.remove('open'); });
+document.getElementById('toggleKeyVisibility').addEventListener('click', function(){
+  var input=document.getElementById('apiKeyInput'), btn=document.getElementById('toggleKeyVisibility');
+  if(input.type==='password'){input.type='text';btn.textContent='Hide';}else{input.type='password';btn.textContent='Show';}
+});
+document.getElementById('saveKeyBtn').addEventListener('click', function(){
+  var val=document.getElementById('apiKeyInput').value.trim();
+  var status=document.getElementById('keyStatus');
+  if(!val.startsWith('sk-ant-')){ status.textContent='Key should start with sk-ant-'; status.className='key-status err'; return; }
+  localStorage.setItem(API_KEY_STOR,val);
+  status.textContent='\u2713 Key saved'; status.className='key-status ok';
+  setTimeout(function(){ document.getElementById('settingsOverlay').classList.remove('open'); },800);
+});
+document.getElementById('clearKeyBtn').addEventListener('click', function(){
+  localStorage.removeItem(API_KEY_STOR);
+  document.getElementById('apiKeyInput').value='';
+  document.getElementById('keyStatus').textContent='Key cleared'; document.getElementById('keyStatus').className='key-status';
+});
+
+/* ── CHECKLIST ── */
+function loadChecklist() {
+  try { var r=localStorage.getItem(CHECKLIST_KEY+'_'+todayKey()); return r?JSON.parse(r):[]; } catch(e){ return []; }
+}
+function saveChecklist(items) { localStorage.setItem(CHECKLIST_KEY+'_'+todayKey(), JSON.stringify(items)); }
+
+function renderChecklist(items) {
+  if (!items || !items.length) return '';
+  var rows = items.map(function(item, i) {
+    var done = item.done ? ' done' : '';
+    return '<div class="check-item'+done+'" data-idx="'+i+'">' +
+      '<div class="check-box"><span class="check-tick">&#x2713;</span></div>' +
+      '<span class="check-label">'+escHtml(item.text)+'</span>' +
+    '</div>';
+  }).join('');
+  return '<div class="checklist-section">' +
+    '<div class="checklist-heading">Action Items</div>' +
+    '<div class="checklist" id="checklist">'+rows+'</div>' +
+  '</div>' +
+  '<hr class="panel-divider" />';
+}
+
+function wireChecklist() {
+  var cl = document.getElementById('checklist');
+  if (!cl) return;
+  cl.querySelectorAll('.check-item').forEach(function(item) {
+    item.addEventListener('click', function() {
+      var items = loadChecklist();
+      var idx   = parseInt(item.dataset.idx);
+      items[idx].done = !items[idx].done;
+      saveChecklist(items);
+      item.classList.toggle('done', items[idx].done);
+    });
+  });
+}
+
+/* ── ADVICE PANEL ── */
+function openPanel() {
+  document.getElementById('advicePanel').classList.add('open');
+  document.getElementById('appBody').classList.add('panel-open');
+  document.getElementById('adviseBtn').classList.add('active');
+}
+function closePanel() {
+  document.getElementById('advicePanel').classList.remove('open');
+  document.getElementById('appBody').classList.remove('panel-open');
+  document.getElementById('adviseBtn').classList.remove('active');
+}
+
+document.getElementById('panelClose').addEventListener('click', closePanel);
+
+function renderAdviceMarkdown(text) {
+  var lines  = text.split('\n');
+  var out    = [];
+  var inList = false;
+  lines.forEach(function(line) {
+    var hMatch = line.match(/^#{1,3}\s+(.+)$/);
+    var liMatch = line.match(/^[-\u2022]\s+(.+)$/);
+    var formatted = line
+      .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g,'<em>$1</em>');
+    if (hMatch) {
+      if (inList) { out.push('</ul>'); inList=false; }
+      var hFormatted = hMatch[1].replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+      out.push('<h3>'+hFormatted+'</h3>');
+    } else if (liMatch) {
+      if (!inList) { out.push('<ul>'); inList=true; }
+      var liFormatted = liMatch[1].replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+      out.push('<li>'+liFormatted+'</li>');
+    } else {
+      if (inList) { out.push('</ul>'); inList=false; }
+      if (line.trim()) out.push('<p>'+formatted+'</p>');
+    }
+  });
+  if (inList) out.push('</ul>');
+  return out.join('');
+}
+
+async function runAdvisor() {
+  var apiKey = getApiKey();
+  if (!apiKey) {
+    document.getElementById('keyStatus').textContent='Enter your API key first';
+    document.getElementById('keyStatus').className='key-status err';
+    document.getElementById('settingsOverlay').classList.add('open');
+    return;
+  }
+
+  openPanel();
+  var loading = document.getElementById('panelLoading');
+  var content = document.getElementById('panelContent');
+  loading.classList.remove('hidden');
+  content.innerHTML = '';
+
+  var now     = new Date();
+  var timeStr = now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})+', '+now.getHours()+':'+pad(now.getMinutes());
+  var checklist = loadChecklist();
+  var doneItems = checklist.filter(function(i){ return i.done; }).map(function(i){ return i.text; });
+  var doneStr   = doneItems.length ? '\n\nAlready completed today: '+doneItems.join(', ') : '';
+
+  var systemPrompt = 'You are a sharp, honest daily advisor for Chris Messina \u2014 a consultant, app developer, and AI practitioner in St. Louis. He values directness, dislikes fluff, thinks in terms of energy and momentum, enjoys walks, has a creative streak, and is building his Wolflow AI brand while job searching. He generates more ideas than time allows and benefits from triage.\n\nRespond in two parts, separated by the exact marker ---CHECKLIST---\n\nPART 1: A brief narrative plan (under 250 words). Use ## headers, bullet points. Be specific and honest about energy/mood. Pick 2-3 real priorities.\n\nPART 2: A JSON array of action items extracted from your plan. Format exactly like this (no markdown, just raw JSON):\n[{"text":"Go for a 20-min walk"},{"text":"Send job application to X"},{"text":"Spend 45 min on Wolflow gate 3"}]\n\nKeep items concrete and actionable. 4-7 items max.';
+
+  var userPrompt = 'Current time: '+timeStr+'\n\n'+getStarterContext()+buildExportText()+doneStr+'\n\nGive me my plan.';
+
+  try {
+    var res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1200,
+        system:systemPrompt,
+        messages:[{role:'user',content:userPrompt}]
+      })
+    });
+    var data = await res.json();
+    loading.classList.add('hidden');
+
+    if (data.error) { content.innerHTML='<p style="color:var(--red)">API error: '+data.error.message+'</p>'; return; }
+
+    var raw  = (data.content||[]).map(function(b){ return b.text||''; }).join('');
+    var parts = raw.split('---CHECKLIST---');
+    var narrative = parts[0] ? parts[0].trim() : raw;
+    var checklistHtml = '';
+    var newItems = [];
+
+    if (parts[1]) {
+      try {
+        var jsonStr = parts[1].trim().replace(/```json|```/g,'').trim();
+        newItems = JSON.parse(jsonStr);
+        // merge with existing done state
+        var existing = loadChecklist();
+        newItems = newItems.map(function(item) {
+          var prev = existing.find(function(e){ return e.text===item.text; });
+          return { text: item.text, done: prev ? prev.done : false };
+        });
+        saveChecklist(newItems);
+        checklistHtml = renderChecklist(newItems);
+      } catch(e) { /* checklist parse failed — show narrative only */ }
+    }
+
+    content.innerHTML = checklistHtml + '<div class="advice-narrative">'+renderAdviceMarkdown(narrative)+'</div>';
+    wireChecklist();
+
+  } catch(err) {
+    loading.classList.add('hidden');
+    content.innerHTML='<p style="color:var(--red)">Error: '+err.message+'</p>';
+  }
+}
+
+document.getElementById('adviseBtn').addEventListener('click', runAdvisor);
+document.getElementById('replanBtn').addEventListener('click', runAdvisor);
+
+/* ── INIT ── */
+renderAll();
+
+// Auto-expand Day Starter on first load if no entries yet
+var _d = loadData(), _k = todayKey(), _day = getDay(_d, _k);
+if (!_day.entries.length && !loadStarter()) {
+  document.getElementById('dayStarter').classList.remove('collapsed');
+  document.getElementById('dsToggleLabel').textContent = 'Collapse';
+}
+
+})();
+</script>
+</body>
+</html>
